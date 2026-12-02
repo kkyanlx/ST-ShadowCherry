@@ -23,6 +23,9 @@
     --h-meta: var(--sc-meta, "Special Elite", "Courier New", monospace);
     --h-corner: linear-gradient(var(--h-line), var(--h-line));
 }
+/* Special Elite has no Cyrillic: in a Russian interface the meta lines are all PT Mono,
+   rather than digits in one font and letters in another */
+html:lang(ru) :is(#sc-home, #sc-tarot, #loader) { --h-meta: var(--sc-meta, "PT Mono", "Courier New", monospace); }
 #sc-home {
     display: flex;
     flex-direction: column;
@@ -349,6 +352,11 @@ body.no_animation #sc-home .sc-fresh { animation: none; }
 .sc-settings .inline-drawer-content > * + * { margin-top: 8px; }
 .sc-settings .sc-field { display: flex; flex-direction: column; gap: 4px; margin-top: 2px; }
 .sc-settings .sc-field input { width: 100%; box-sizing: border-box; margin: 0; }
+.sc-settings .sc-field-row { display: flex; gap: 6px; align-items: center; }
+.sc-settings .sc-field-row input { flex: 1; min-width: 0; }
+.sc-settings .sc-field-row .menu_button { flex: none; margin: 0; white-space: nowrap; }
+.sc-settings .sc-note { margin: 0; font-size: .85em; opacity: .8; }
+.sc-settings .sc-note[hidden] { display: none; }
 
 /* ── draw a card ── */
 #sc-tarot {
@@ -589,27 +597,29 @@ body[data-generating][data-sc-wait] #mes_stop::after {
 /* ── avatars another extension zooms and clips (AvatarAdjuster…) ──
    index.js marks them and adds a layer next to the avatar; the theme's frame is drawn
    there instead of on the clipped box. Ripple also clips the picture to its window here.
-   #chat#chat: Moonlit nests the preset's CSS, which lifts its weight; these must win. */
+   Everything in this part reshapes what belongs to Moonlit or to another extension, so it
+   applies only while the Shadow Cherry preset is active (body.sc-theme, set by index.js).
+   The plain look of avatars and of edit mode lives in the preset itself. */
 /* A static wrapper needs a containing block. Let Moonlit take precedence when
    the user switches to a style with a sticky or otherwise positioned wrapper. */
-:where(#chat .mes .sc-av-host) { position: relative; }
-#chat#chat .mes .avatar.sc-av-lifted::after { display: none !important; }
-#chat#chat .mes .avatar.sc-av-lifted {
+:where(body.sc-theme #chat .mes .sc-av-host) { position: relative; }
+body.sc-theme #chat#chat .mes .avatar.sc-av-lifted::after { display: none !important; }
+body.sc-theme #chat#chat .mes .avatar.sc-av-lifted {
     overflow: hidden !important;
     /* the picture's own place and shape in the box, measured by index.js */
     -webkit-clip-path: var(--sc-av-clip, none);
     clip-path: var(--sc-av-clip, none);
 }
-#chat#chat .mes .avatar.sc-av-lifted > img { border-radius: 0 !important; }
-#chat#chat .mes .sc-av-frame {
+body.sc-theme #chat#chat .mes .avatar.sc-av-lifted > img { border-radius: 0 !important; }
+body.sc-theme #chat#chat .mes .sc-av-frame {
     position: absolute;
     z-index: 5;
     pointer-events: none;
     background: center / 100% 100% no-repeat;
 }
-body:not(.ripplestyle) #chat#chat .mes .sc-av-frame { background-image: var(--sc-reticle, none); transform: scale(1.24); }
-body.ripplestyle #chat#chat .mes .sc-av-frame { background-image: var(--sc-frame, none); }
-body.ripplestyle #chat#chat .mes .mesAvatarWrapper .avatar.sc-av-lifted {
+body.sc-theme:not(.ripplestyle) #chat#chat .mes .sc-av-frame { background-image: var(--sc-reticle, none); transform: scale(1.24); }
+body.sc-theme.ripplestyle #chat#chat .mes .sc-av-frame { background-image: var(--sc-frame, none); }
+body.sc-theme.ripplestyle #chat#chat .mes .mesAvatarWrapper .avatar.sc-av-lifted {
     -webkit-clip-path: none;
     clip-path: none;
     box-sizing: border-box;
@@ -622,42 +632,21 @@ body.ripplestyle #chat#chat .mes .mesAvatarWrapper .avatar.sc-av-lifted {
     -webkit-mask: var(--sc-shape) center / 78.95% 78.95% no-repeat;
     mask: var(--sc-shape) center / 78.95% 78.95% no-repeat;
 }
-body.ripplestyle #chat#chat .mes .mesAvatarWrapper .avatar.sc-av-lifted img {
+body.sc-theme.ripplestyle #chat#chat .mes .mesAvatarWrapper .avatar.sc-av-lifted img {
     grid-area: 2 / 2;
     position: static !important;
     -webkit-mask: none !important;
     mask: none !important;
 }
 
-/* Keep the picture window round independently of image zoom and the
-   previously selected chat style. The decorative ring is a separate layer. */
-/* The original Shadow Cherry preset fills the frame even when Moonlit
-   gives the image a smaller maximum than its surrounding avatar. */
-body:not(.ripplestyle) #chat#chat .mes .mesAvatarWrapper > .avatar > img {
-    width: 100% !important;
-    height: 100% !important;
-    max-width: none !important;
-    max-height: none !important;
-    object-fit: cover;
-}
-body:not(.ripplestyle) #chat#chat .mes .mesAvatarWrapper > .avatar:not(.sc-av-lifted) > img {
-    border-radius: 50% !important;
-}
-body:not(.ripplestyle) #chat#chat .mes .mesAvatarWrapper > .avatar.sc-av-lifted {
+body.sc-theme:not(.ripplestyle) #chat#chat .mes .mesAvatarWrapper > .avatar.sc-av-lifted {
     -webkit-clip-path: var(--sc-av-clip, inset(0 round 50%));
     clip-path: var(--sc-av-clip, inset(0 round 50%));
 }
 
-/* Echo and Tide set .mes { padding: 0 }, which leaves the avatar a few pixels from
-   #chat's edge, and #chat clips horizontally. The reticle reaches 12% of the avatar
-   past each side, so give the message that much room on both sides. */
-body:is(.echostyle, .tidestyle):not(.hideChatAvatars) #chat#chat .mes {
-    padding-inline: calc(var(--custom-echo-avatar, 48px) * .12) !important;
-}
-
 /* The gear remains AA's original child of the message. Its empty layout
    slot follows the metadata layout of the active chat style. */
-#chat .sc-gear-slot {
+body.sc-theme #chat .sc-gear-slot {
     display: inline-block;
     width: 16px;
     height: 16px;
@@ -669,87 +658,22 @@ body:is(.echostyle, .tidestyle):not(.hideChatAvatars) #chat#chat .mes {
 }
 /* Echo and Tide position the number above the name on both sides.
    Flex row reversal already mirrors the horizontal order for the persona. */
-body:is(.echostyle, .tidestyle, .whisperstyle, .hushstyle) #chat .mes > .mesAvatarWrapper > .sc-gear-slot {
+body.sc-theme:is(.echostyle, .tidestyle, .whisperstyle, .hushstyle) #chat .mes > .mesAvatarWrapper > .sc-gear-slot {
     position: relative;
     top: calc(var(--custom-ChatAvatar, 40px) * -.35);
 }
-body:is(.tidestyle, .whisperstyle, .hushstyle) #chat .mes > .mesAvatarWrapper > .sc-gear-slot {
+body.sc-theme:is(.tidestyle, .whisperstyle, .hushstyle) #chat .mes > .mesAvatarWrapper > .sc-gear-slot {
     top: calc(var(--custom-ChatAvatar, 40px) * -.375);
 }
-body:is(.tidestyle, .whisperstyle, .hushstyle).big-avatars #chat .mes > .mesAvatarWrapper > .sc-gear-slot {
+body.sc-theme:is(.tidestyle, .whisperstyle, .hushstyle).big-avatars #chat .mes > .mesAvatarWrapper > .sc-gear-slot {
     top: 0;
 }
-
-/* The full-width avatar row sits above the raised message header.
-   Let clicks through its empty space while preserving its own controls. */
-body:is(.whisperstyle, .hushstyle) #chat .mes > .mesAvatarWrapper {
-    pointer-events: none;
-}
-body:is(.whisperstyle, .hushstyle) #chat .mes > .mesAvatarWrapper > :where(.avatar, .mes_timer, .mesIDDisplay, .tokenCounterDisplay) {
-    pointer-events: auto;
-}
-body.ripplestyle #chat .mesAvatarWrapper > .sc-gear-slot {
+body.sc-theme.ripplestyle #chat .mesAvatarWrapper > .sc-gear-slot {
     justify-self: center;
     margin: 3px 0 0;
 }
 
-/* In editing mode Echo paints the bubble on .mes_text. Its subgrid
-   reserves the toolbar's actual height, including a wrapped second row.
-   Keep Tavern's original controls in the header DOM for save and cancel. */
-#chat#chat .mes .mes_block:has(.edit_textarea) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto auto auto auto;
-    padding-bottom: 0 !important;
-}
-#chat#chat .mes_block:has(.edit_textarea) > .ch_name {
-    display: contents;
-}
-/* Ripple's header divider would otherwise become a grid item after the toolbar. */
-body.ripplestyle #chat .mes_block:has(.edit_textarea) > .ch_name::after {
-    content: none;
-}
-#chat#chat .mes_block:has(.edit_textarea) > .mes_reasoning_details {
-    grid-area: 2 / 1;
-}
-#chat#chat .mes_block:has(.edit_textarea) > .ch_name > .mes_edit_buttons {
-    grid-area: 4 / 1;
-    position: static !important;
-    z-index: 5;
-    align-self: end;
-    margin: 6px 0 8px !important;
-}
-#chat#chat .mes_text:has(> .edit_textarea) {
-    grid-area: 3 / 1;
-}
-body.echostyle #chat#chat .mes .mes_text:has(> .edit_textarea) {
-    grid-area: 3 / 1 / 5;
-    display: grid;
-    grid-template-rows: subgrid;
-    grid-template-columns: minmax(0, 1fr);
-    margin-bottom: 0 !important;
-}
-body.echostyle #chat .mes .edit_textarea {
-    grid-row: 1;
-}
-body.tidestyle #chat .mes .mes_block:has(.edit_textarea) {
-    --sc-edit-column: 70%;
-}
-@media (max-width: 1000px) {
-    body.tidestyle #chat .mes .mes_block:has(.edit_textarea) {
-        --sc-edit-column: 90%;
-    }
-}
-body.tidestyle #chat .mes .mes_text:has(> .edit_textarea),
-body.tidestyle #chat .mes .mes_edit_buttons {
-    width: var(--sc-edit-column);
-    justify-self: start;
-}
-body.tidestyle #chat .mes[is_user="true"] :is(.mes_text:has(> .edit_textarea), .mes_edit_buttons) {
-    justify-self: end;
-}
-
-#chat .mes > .aa-edit-btn {
+body.sc-theme #chat .mes > .aa-edit-btn {
     z-index: 8 !important;
     width: 16px !important;
     height: 16px !important;
@@ -758,43 +682,46 @@ body.tidestyle #chat .mes[is_user="true"] :is(.mes_text:has(> .edit_textarea), .
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
 }
-#chat .mes > .aa-edit-btn i { font-size: inherit !important; }
-#chat .mes > .aa-edit-btn::before { inset: 0; }
+body.sc-theme #chat .mes > .aa-edit-btn i { font-size: inherit !important; }
+body.sc-theme #chat .mes > .aa-edit-btn::before { inset: 0; }
 @media (hover: hover) and (pointer: fine) {
-    #chat .mes > .mesAvatarWrapper:has(> .avatar:hover) ~ .aa-edit-btn { opacity: .35; }
+    body.sc-theme #chat .mes > .mesAvatarWrapper:has(> .avatar:hover) ~ .aa-edit-btn { opacity: .35; }
 }
 @media (hover: none), (pointer: coarse), (max-width: 768px) {
-    #chat .mes > .aa-edit-btn { opacity: .15 !important; }
-    #chat .mes > .aa-edit-btn:active { opacity: .7 !important; }
+    body.sc-theme #chat .mes > .aa-edit-btn { opacity: .15 !important; }
+    body.sc-theme #chat .mes > .aa-edit-btn:active { opacity: .7 !important; }
 }
-#chat .sc-gear-slot[hidden],
-body.hideChatAvatars #chat .sc-gear-slot,
-#chat .mes.smallSysMes .sc-gear-slot,
-body.hideChatAvatars #chat .mes > .aa-edit-btn,
-#chat .mes.smallSysMes > .aa-edit-btn,
-#chat .mes:not(:has(> .mesAvatarWrapper > .avatar)) > .aa-edit-btn {
+body.sc-theme #chat .sc-gear-slot[hidden],
+body.sc-theme.hideChatAvatars #chat .sc-gear-slot,
+body.sc-theme #chat .mes.smallSysMes .sc-gear-slot,
+body.sc-theme.hideChatAvatars #chat .mes > .aa-edit-btn,
+body.sc-theme #chat .mes.smallSysMes > .aa-edit-btn,
+body.sc-theme #chat .mes:not(:has(> .mesAvatarWrapper > .avatar)) > .aa-edit-btn {
     display: none !important;
 }
 @supports (anchor-scope: --sc-portrait) and (left: anchor(--sc-portrait left)) {
-    #chat .mes:has(> .aa-edit-btn) { anchor-scope: --sc-portrait; }
-    #chat .sc-gear-slot { anchor-name: --sc-portrait; }
-    #chat .mes > .aa-edit-btn {
+    body.sc-theme #chat .mes:has(> .aa-edit-btn) { anchor-scope: --sc-portrait; }
+    body.sc-theme #chat .sc-gear-slot { anchor-name: --sc-portrait; }
+    body.sc-theme #chat .mes > .aa-edit-btn {
         position-anchor: --sc-portrait;
         left: anchor(left, -10000px) !important;
         top: anchor(top, -10000px) !important;
         position-visibility: anchors-visible;
     }
 }
-#chat .mes > .aa-edit-btn.sc-gear-measured {
+body.sc-theme #chat .mes > .aa-edit-btn.sc-gear-measured {
     left: var(--sc-gear-x, -10000px) !important;
     top: var(--sc-gear-y, -10000px) !important;
 }
+
 
 /* ── drop cap ──
    The first letter of the character's message, in the name font, two lines tall.
    Switched on and off from the settings panel (body.sc-dropcap).
    The first paragraph that has text: an info block's regex can leave an empty <p>
-   in front of it. :is() lets a browser that does not know "of" keep the first <p>.
+   in front of it. A message that opens with a dash, a quote or any other non-letter
+   is marked [data-sc-cap="none"] by index.js and gets no cap.
+   :is() lets a browser that does not know "of" keep the first <p>.
 
    The letter floats and is sized from the paragraph's own line height, not with the
    browser's initial-letter: that one measures the text font, and a custom message
@@ -806,7 +733,7 @@ body.hideChatAvatars #chat .mes > .aa-edit-btn,
 /* One selector for the first paragraph, written once: every rule below is nested in it.
    [data-sc-cap="alt"] & = the same paragraph inside a message index.js marked "alt"
    (index.js only sets that attribute on .mes), with the same specificity as before. */
-body.sc-dropcap #chat .mes[is_user="false"]:not([is_system="true"]) .mes_text > :is(p:first-of-type, :nth-child(1 of p:not(:empty))) {
+body.sc-dropcap #chat .mes[is_user="false"]:not([is_system="true"], [data-sc-cap="none"]) .mes_text > :is(p:first-of-type, :nth-child(1 of p:not(:empty))) {
     &::first-letter {
         font-family: var(--sc-name, "Italiana", "Cormorant Garamond", Georgia, serif) !important;
         font-style: normal !important;
@@ -844,7 +771,7 @@ body.sc-dropcap #chat .mes[is_user="false"]:not([is_system="true"]) .mes_text > 
 }
 /* very old browsers: just a larger first letter, nothing floats */
 @supports not (height: 1lh) {
-    body.sc-dropcap #chat .mes[is_user="false"]:not([is_system="true"]) .mes_text > :is(p:first-of-type, :nth-child(1 of p:not(:empty)))::first-letter {
+    body.sc-dropcap #chat .mes[is_user="false"]:not([is_system="true"], [data-sc-cap="none"]) .mes_text > :is(p:first-of-type, :nth-child(1 of p:not(:empty)))::first-letter {
         font-size: 1.7em;
         line-height: 1;
     }
